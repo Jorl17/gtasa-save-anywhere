@@ -1,43 +1,46 @@
 # Save Anywhere
 
-Hold L3 and R3 to save away from a safehouse.
+Hold both sticks of your controller down (L3 and R3) to open the save menu anywhere outdoors, not only in a safehouse. When you load the save, CJ is back at the same place.
 
-An add-on for GTA San Andreas. It is part of [my custom GTA San Andreas mod set](https://github.com/Jorl17/gtasa-mods), the way in which I play the game. That repository lists all the parts.
+This is one part of [my custom GTA San Andreas mod set](https://github.com/Jorl17/gtasa-mods), the way in which I play the game.
 
 ## What you need
 
-- GTA San Andreas **1.0 US** (`gta_sa.exe`). Other versions have other addresses, and Steam and Rockstar copies must be downgraded first.
+- GTA San Andreas **1.0 US** (`gta_sa.exe`). If you have the Steam or the Rockstar version, downgrade it to 1.0 US first.
 - [Mod Loader](https://github.com/thelink2012/modloader) and an [ASI loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader).
-- A controller that the game knows, for example through [GInput](https://silentsblog.com/mods/gta-sa/#ginput).
+- A controller that works in the game, for example through [GInput](https://silentsblog.com/mods/gta-sa/#ginput).
+- [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), to build the add-on. There is no finished file to download yet.
 
 ## Install
 
 1. Install everything under "What you need".
-2. Build the add-on, see "Build". There are no ready builds here yet.
-3. Close the game and put the `.asi` file and the `.ini` file into a new folder in `modloader`, for example `modloader/Save Anywhere/`.
-4. Start the game. The `.log` file next to the add-on says whether it works. To remove the add-on, delete the files again.
+2. Download this repository and build the add-on, see [Build and tests](#build-and-tests). You get the file `AppRecipes.SaveAnywhere.asi`.
+3. Close the game. Make a new folder in `modloader`, for example `modloader/Save Anywhere`, and copy `AppRecipes.SaveAnywhere.asi` and `AppRecipes.SaveAnywhere.ini` into it.
+4. Start the game. Then open `AppRecipes.SaveAnywhere.log`, which is in the same folder. The line `1.1.0 on.` means that the add-on works.
 
-I install my own setup with [App Recipes](https://github.com/Jorl17/app-recipes), my personal tool that puts a whole modded game together from a recipe. You do not need it for this add-on.
+To remove the add-on, delete that folder.
+
+I normally install my whole game with [App Recipes](https://github.com/Jorl17/app-recipes), my personal installer. You do not need it here.
+
+## Settings
+
+`HoldMilliseconds` in `AppRecipes.SaveAnywhere.ini` is how long you have to hold both sticks, in thousandths of a second. The normal value is 500, which is half a second.
 
 ## How it works
 
-AppRecipes.SaveAnywhere.asi: hold L3 and R3 to open the save menu of GTA San Andreas 1.0 US away from a safehouse.
+**When you can save.** CJ must be on foot, outdoors and standing on the ground. You cannot save during a mission, a gang war or a cutscene. The help box then shows the reason.
 
-We open the menu with the flag that the scripts of the safehouses set. A save contains the exact position of CJ, so
-the player comes back to the same place when loading it.
+**The menu.** We set the same flag that the scripts of the safehouses set. The save contains the exact position of CJ.
 
-Before the game writes a save, it lets six hours pass, refills the health and clears the wanted level, as if CJ had
-slept. For a save opened with the buttons we do only the part that keeps the save clean.
+**No sleep.** Before a save in a safehouse is written, six hours pass, the health is refilled and the wanted level is cleared, as if CJ had slept. For a save with the buttons we leave this out and run only the part that keeps the save clean.
 
-We also correct a mistake in the code that the game runs after it loads a save, which hides the colours of the gang
-territories while gang wars are on. A mission brings them back. A safehouse save contains a running mission, so the
-mistake is only visible after loading a save made elsewhere.
+**The colours of the gang territories.** The original game has a mistake that appears only with such saves. After loading, the colours of the territories on the map are hidden while gang wars are on, until a mission brings them back. A save from a safehouse contains a running mission, so nobody notices it there. We correct the call that makes this mistake.
 
-## Addresses
+### Addresses in gta_sa.exe 1.0 US
 
-What we read, call or change in `gta_sa.exe` 1.0 US, with the names from the source:
+We read, call or change these addresses:
 
-| Address | Name | |
+| Address | Name in the source | What it is |
 |---|---|---|
 | `0x455470` | `REMOVE_PICKUP_OBJECTS` | CPickups::RemovePickupObjects |
 | `0x53C500` | `TIDY_UP_MEMORY` | CGame::TidyUpMemory(bool, bool), cdecl |
@@ -49,7 +52,7 @@ What we read, call or change in `gta_sa.exe` 1.0 US, with the names from the sou
 | `0x96AB64` | `GANG_WAR_STATE` | CGangWars::State, 0 when there is no war (int) |
 | `0x96AB90` | `GANG_WARS_ACTIVE` | CGangWars::bGangWarsActive (bool) |
 | `0xA476AC` | `ON_MISSION_OFFSET` | CTheScripts::OnAMissionFlag: offset in the script space (int) |
-| `0xA49960` | `SCRIPT_SPACE` |  |
+| `0xA49960` | `SCRIPT_SPACE` | the variables of the scripts |
 | `0xB5F851` | `CUTSCENE_RUNNING` | CCutsceneMgr::ms_running (bool) |
 | `0xB6F5F0` | `PLAYER_PED` | FindPlayerPed(0), NULL before a game is loaded |
 | `0xB73458` | `PAD0` | CPad::Pads[0], which starts with the state of the buttons (shorts) |
@@ -60,16 +63,19 @@ What we read, call or change in `gta_sa.exe` 1.0 US, with the names from the sou
 | `0xBA67A4` | `MENU_ACTIVE` | FrontEndMenuManager.m_bMenuActive (bool) |
 | `0xBA67A7` | `OPEN_SAVE_MENU` | FrontEndMenuManager: the save menu opens in the next frame (bool) |
 
-## Settings
+## Build and tests
 
-`AppRecipes.SaveAnywhere.ini` has the settings, each with an explanation.
+Put the `bin` folder of llvm-mingw in `PATH` and run this in a shell such as Git Bash:
 
-## Build
+    sh build.sh
 
-`sh build.sh`, with the `bin` folder of [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (i686) in `PATH`.
+`build.sh` builds only the add-on.
 
-Tests: `test_save.c`. The comment at the top of each one says how to run it.
+The test runs the frame loop and the save function of your own `gta_sa.exe` with stand-ins for the functions that they call. It does not start the game. Build and run it like this:
+
+    i686-w64-mingw32-clang -O1 -static -Wl,--image-base=0x400000,--no-dynamicbase -o test_save.exe test_save.c
+    test_save.exe <gta_sa.exe>
 
 ## Licence
 
-GNU General Public License, version 3, see [LICENSE](LICENSE). GTA San Andreas belongs to Rockstar Games, and the other mods to their authors. This project has no connection to them.
+GNU General Public License, version 3, see [LICENSE](LICENSE). GTA San Andreas belongs to Rockstar Games, and the other mods belong to their authors. This project has no connection to them.
